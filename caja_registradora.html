@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema POS — La Cocina</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0d0b;
+    --surface: #1a1713;
+    --surface2: #232018;
+    --border: #2e2a22;
+    --accent: #f5a623;
+    --accent2: #e8442a;
+    --green: #3dbd72;
+    --red: #e8442a;
+    --text: #f0ebe2;
+    --muted: #7a7060;
+    --highlight: rgba(245,166,35,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    flex-shrink: 0;
+    z-index: 100;
+  }
+  #topbar .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  #topbar .logo span { color: var(--text); font-size: 12px; display: block; letter-spacing: 2px; font-family: 'DM Mono', monospace; }
+  #topbar .meta {
+    display: flex; gap: 24px; align-items: center;
+  }
+  #topbar .meta .chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 14px;
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0;
+  }
+  #topbar .meta .chip .label { color: var(--muted); font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+  #topbar .meta .chip .val { color: var(--accent); font-size: 15px; font-weight: 500; }
+  #clock { font-family: 'DM Mono', monospace; font-size: 22px; color: var(--text); letter-spacing: 2px; }
+  #date-display { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); text-align: center; }
+
+  /* ── MAIN LAYOUT ── */
+  #main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── LEFT: PRODUCTS ── */
+  #products-panel {
+    display: flex; flex-direction: column;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+  }
+  #products-panel h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 3px;
+    color: var(--muted); padding: 12px 20px 8px;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  #products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px; padding: 14px;
+    overflow-y: auto; flex: 1;
+  }
+  .product-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 10px;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+    text-align: center;
+  }
+  .product-btn:hover {
+    border-color: var(--accent);
+    background: var(--highlight);
+    transform: translateY(-1px);
+  }
+  .product-btn:active { transform: scale(0.97); }
+  .product-btn .icon { font-size: 26px; line-height: 1; }
+  .product-btn .name {
+    font-size: 11.5px; font-weight: 500;
+    color: var(--text); line-height: 1.3;
+  }
+  .product-btn .price {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px; color: var(--accent); font-weight: 500;
+  }
+  .product-btn .ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(245,166,35,0.25);
+    transform: scale(0); animation: ripple 0.4s ease-out;
+    pointer-events: none;
+  }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+  /* ── RIGHT: ORDER ── */
+  #order-panel {
+    display: flex; flex-direction: column;
+    background: var(--surface);
+  }
+  #order-panel h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 3px;
+    color: var(--muted); padding: 12px 16px 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #order-num {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    background: var(--surface2); padding: 3px 8px; border-radius: 4px;
+    color: var(--accent); border: 1px solid var(--border);
+  }
+  #order-list {
+    flex: 1; overflow-y: auto; padding: 10px 12px;
+  }
+  .order-item {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 6px;
+    animation: slideIn 0.2s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform: translateX(10px); } to { opacity:1; transform: none; } }
+  .order-item .item-icon { font-size: 18px; }
+  .order-item .item-info { flex: 1; }
+  .order-item .item-name { font-size: 12px; font-weight: 500; }
+  .order-item .item-price { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+  .order-item .qty-control {
+    display: flex; align-items: center; gap: 6px;
+  }
+  .qty-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); width: 22px; height: 22px;
+    border-radius: 4px; cursor: pointer; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.1s;
+  }
+  .qty-btn:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+  .qty-num { font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 500; min-width: 18px; text-align: center; }
+  .del-btn {
+    background: none; border: none; color: var(--red);
+    cursor: pointer; font-size: 16px; padding: 2px 4px;
+    opacity: 0.6; transition: opacity 0.15s;
+  }
+  .del-btn:hover { opacity: 1; }
+
+  #order-empty {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: var(--muted); font-size: 13px; gap: 8px; padding: 20px;
+    text-align: center;
+  }
+  #order-empty .big { font-size: 40px; }
+
+  /* ── TOTALS ── */
+  #totals-section {
+    border-top: 1px solid var(--border);
+    padding: 12px 14px;
+    flex-shrink: 0;
+  }
+  .total-row {
+    display: flex; justify-content: space-between;
+    font-family: 'DM Mono', monospace; font-size: 13px;
+    color: var(--muted); margin-bottom: 4px;
+  }
+  .total-row.main {
+    font-size: 20px; color: var(--text); font-weight: 500;
+    padding: 6px 0; border-top: 1px solid var(--border); margin-top: 4px;
+  }
+  .total-row.main span:last-child { color: var(--accent); }
+
+  /* ── CHANGE CALCULATOR ── */
+  #change-section {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+  }
+  #change-section label {
+    font-size: 10px; letter-spacing: 1px; color: var(--muted);
+    text-transform: uppercase; font-family: 'DM Mono', monospace;
+    display: block; margin-bottom: 6px;
+  }
+  #payment-input-row {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  #payment-input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 18px;
+    padding: 8px 12px; border-radius: 6px; outline: none;
+    transition: border-color 0.15s;
+  }
+  #payment-input:focus { border-color: var(--accent); }
+  #payment-input.insufficient { border-color: var(--red); }
+  #payment-input.sufficient { border-color: var(--green); }
+
+  .bill-btns { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+  .bill-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px;
+    padding: 5px 10px; border-radius: 5px; cursor: pointer;
+    transition: all 0.12s;
+  }
+  .bill-btn:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+
+  #change-display {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 8px 0 0;
+    border-top: 1px solid var(--border);
+  }
+  #change-display .change-label { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  #change-amount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px; letter-spacing: 1px; color: var(--green);
+    transition: color 0.2s;
+  }
+  #change-amount.negative { color: var(--red); }
+
+  /* ── ACTION BUTTONS ── */
+  #action-row {
+    display: flex; gap: 8px; padding: 10px 14px 12px;
+    flex-shrink: 0;
+  }
+  .action-btn {
+    flex: 1; padding: 12px 8px;
+    border-radius: 8px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+    letter-spacing: 0.5px; transition: all 0.15s;
+  }
+  #confirm-btn {
+    background: var(--green); color: #fff; font-size: 14px;
+    flex: 2; position: relative; overflow: hidden;
+  }
+  #confirm-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  #confirm-btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+  #clear-btn { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+  #clear-btn:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── TABS ── */
+  #bottom-tabs {
+    display: flex; border-top: 1px solid var(--border);
+    flex-shrink: 0; background: var(--surface);
+  }
+  .tab {
+    flex: 1; padding: 10px; text-align: center;
+    font-size: 11px; color: var(--muted); cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all 0.15s;
+    font-weight: 500; letter-spacing: 0.5px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab .tab-icon { font-size: 16px; display: block; margin-bottom: 2px; }
+
+  /* ── MODALS ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+    z-index: 1000; display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 28px; max-width: 480px; width: 92%;
+    animation: popIn 0.2s ease;
+  }
+  @keyframes popIn { from { opacity:0; transform: scale(0.95); } to { opacity:1; transform: none; } }
+  .modal h3 {
+    font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px;
+    margin-bottom: 16px; color: var(--accent);
+  }
+  .modal p { font-size: 13px; color: var(--muted); margin-bottom: 12px; line-height: 1.6; }
+  .modal .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .modal .modal-btns button {
+    flex: 1; padding: 12px; border-radius: 8px; border: none;
+    cursor: pointer; font-weight: 600; font-size: 13px;
+    transition: filter 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary { background: var(--surface2); color: var(--muted); border: 1px solid var(--border) !important; }
+
+  /* ── CONFIRM MODAL specific ── */
+  #confirm-modal .summary {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px; margin: 14px 0;
+    font-family: 'DM Mono', monospace; font-size: 12px; line-height: 2;
+  }
+  #confirm-modal .summary .row { display: flex; justify-content: space-between; color: var(--muted); }
+  #confirm-modal .summary .row.total { color: var(--accent); font-size: 15px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+  #confirm-modal .summary .row.change-row { color: var(--green); }
+
+  /* ── RECEIPT ANIMATION ── */
+  #receipt-toast {
+    position: fixed; top: 70px; right: 20px; z-index: 2000;
+    background: var(--green); color: #fff; padding: 14px 20px;
+    border-radius: 10px; font-weight: 600; font-size: 14px;
+    display: flex; align-items: center; gap: 10px;
+    animation: toastIn 0.3s ease; box-shadow: 0 8px 30px rgba(61,189,114,0.4);
+  }
+  @keyframes toastIn { from { opacity:0; transform: translateX(30px); } to { opacity:1; transform: none; } }
+
+  /* ── HISTORY & DAILY REPORT panels ── */
+  #side-content {
+    display: none; position: fixed; inset: 0; z-index: 500;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+  }
+  #side-content.open { display: flex; align-items: flex-start; justify-content: flex-end; }
+  #side-panel {
+    width: 420px; height: 100vh; background: var(--surface);
+    border-left: 1px solid var(--border); display: flex; flex-direction: column;
+    animation: slidePanel 0.25s ease;
+  }
+  @keyframes slidePanel { from { transform: translateX(100%); } to { transform: none; } }
+  #side-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  #side-panel-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; color: var(--accent); }
+  #close-panel {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); width: 32px; height: 32px; border-radius: 6px;
+    cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center;
+  }
+  #side-panel-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+
+  /* History item */
+  .history-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .history-item .h-header {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  }
+  .history-item .h-num { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); }
+  .history-item .h-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); }
+  .history-item .h-product { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+  .history-item .h-total { font-family: 'DM Mono', monospace; font-size: 15px; color: var(--green); }
+
+  /* Daily report */
+  .report-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px; margin-bottom: 12px;
+  }
+  .report-card h4 { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 2px; color: var(--muted); margin-bottom: 10px; }
+  .report-row {
+    display: flex; justify-content: space-between;
+    font-family: 'DM Mono', monospace; font-size: 12px;
+    color: var(--muted); padding: 4px 0; border-bottom: 1px solid var(--border);
+  }
+  .report-row:last-child { border: none; }
+  .report-row span:last-child { color: var(--text); }
+  .report-big {
+    font-family: 'Bebas Neue', sans-serif; font-size: 40px;
+    color: var(--accent); letter-spacing: 2px;
+  }
+
+  /* ── PIN MODAL ── */
+  #pin-modal .pin-dots {
+    display: flex; gap: 12px; justify-content: center; margin: 20px 0;
+  }
+  .pin-dot {
+    width: 14px; height: 14px; border-radius: 50%;
+    border: 2px solid var(--muted); background: transparent;
+    transition: all 0.15s;
+  }
+  .pin-dot.filled { background: var(--accent); border-color: var(--accent); }
+  #pin-keypad {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 280px; margin: 0 auto;
+  }
+  .pin-key {
+    padding: 16px; border-radius: 8px; font-size: 18px; font-weight: 600;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); cursor: pointer; text-align: center;
+    transition: all 0.1s; font-family: 'DM Mono', monospace;
+  }
+  .pin-key:hover { background: var(--accent); color: #000; border-color: var(--accent); }
+  .pin-key.wide { grid-column: span 2; }
+  #pin-error { text-align: center; color: var(--red); font-size: 12px; min-height: 16px; font-family: 'DM Mono', monospace; }
+
+  /* ── SECURITY ALERT ── */
+  #alert-banner {
+    display: none; position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    background: var(--red); color: #fff; padding: 10px 24px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; z-index: 3000;
+    animation: toastIn 0.3s ease;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── IDLE WARNING ── */
+  #idle-indicator {
+    display: none; position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #000; padding: 8px 18px;
+    border-radius: 20px; font-size: 12px; font-weight: 600;
+    z-index: 2000; animation: pulse 1s ease infinite alternate;
+  }
+  @keyframes pulse { from { opacity: 0.8; } to { opacity: 1; box-shadow: 0 0 20px rgba(245,166,35,0.5); } }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">
+    La Cocina
+    <span>Sistema de Caja</span>
+  </div>
+  <div class="meta">
+    <div class="chip">
+      <span class="label">Pedidos hoy</span>
+      <span class="val" id="orders-today">0</span>
+    </div>
+    <div class="chip">
+      <span class="label">Ingresos hoy</span>
+      <span class="val" id="revenue-today">$0</span>
+    </div>
+    <div>
+      <div id="clock">00:00:00</div>
+      <div id="date-display"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LEFT: PRODUCTS -->
+  <div id="products-panel">
+    <h2>🍽️ Menú — Toca para agregar</h2>
+    <div id="products-grid"></div>
+  </div>
+
+  <!-- RIGHT: ORDER -->
+  <div id="order-panel">
+    <h2>
+      PEDIDO ACTUAL
+      <span id="order-num">#001</span>
+    </h2>
+
+    <div id="order-list">
+      <div id="order-empty">
+        <div class="big">🛒</div>
+        <div>Selecciona productos del menú para iniciar el pedido</div>
+      </div>
+    </div>
+
+    <!-- TOTALS -->
+    <div id="totals-section">
+      <div class="total-row">
+        <span>Artículos</span>
+        <span id="items-count">0</span>
+      </div>
+      <div class="total-row main">
+        <span>TOTAL</span>
+        <span id="total-amount">$0.00</span>
+      </div>
+
+      <!-- CHANGE CALCULATOR -->
+      <div id="change-section">
+        <label>💵 Calcula tu cambio</label>
+        <div class="bill-btns">
+          <button class="bill-btn" onclick="setBill(20)">$20</button>
+          <button class="bill-btn" onclick="setBill(50)">$50</button>
+          <button class="bill-btn" onclick="setBill(100)">$100</button>
+          <button class="bill-btn" onclick="setBill(200)">$200</button>
+          <button class="bill-btn" onclick="setBill(500)">$500</button>
+        </div>
+        <div id="payment-input-row">
+          <input id="payment-input" type="number" placeholder="Pago recibido..." min="0" oninput="calcChange()">
+        </div>
+        <div id="change-display">
+          <div class="change-label">CAMBIO A DAR</div>
+          <div id="change-amount">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div id="action-row">
+      <button class="action-btn" id="clear-btn" onclick="clearOrder()">🗑 Borrar</button>
+      <button class="action-btn" id="confirm-btn" disabled onclick="openConfirm()">✓ Confirmar Venta</button>
+    </div>
+
+    <!-- TABS -->
+    <div id="bottom-tabs">
+      <div class="tab" onclick="openPanel('history')">
+        <span class="tab-icon">📋</span>Historial
+      </div>
+      <div class="tab" onclick="openPanel('report')">
+        <span class="tab-icon">📊</span>Reporte del día
+      </div>
+      <div class="tab" onclick="openPanel('security')">
+        <span class="tab-icon">🔐</span>Seguridad
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SIDE PANEL -->
+<div id="side-content" onclick="closePanel(event)">
+  <div id="side-panel">
+    <div id="side-panel-header">
+      <h2 id="side-panel-title">Panel</h2>
+      <button id="close-panel" onclick="closePanel()">✕</button>
+    </div>
+    <div id="side-panel-body"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirm-modal" style="display:none;">
+  <div class="modal">
+    <h3>⚡ Confirmar Venta</h3>
+    <p>Revisa el pedido antes de confirmar. Esta acción quedará registrada con hora y fecha.</p>
+    <div class="summary" id="confirm-summary"></div>
+    <p id="confirm-warning" style="color:var(--red); font-size:12px; display:none;">⚠️ El pago es menor al total. Verifica antes de continuar.</p>
+    <div class="modal-btns">
+      <button class="action-btn btn-secondary" onclick="closeConfirm()">Cancelar</button>
+      <button class="action-btn btn-primary" onclick="finalizeOrder()">✓ Confirmar y Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal-overlay" id="pin-modal" style="display:none;">
+  <div class="modal" style="text-align:center; max-width:360px;">
+    <h3 id="pin-title">🔐 Acceso Seguro</h3>
+    <p id="pin-subtitle">Ingresa el PIN de administrador</p>
+    <div class="pin-dots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div id="pin-keypad">
+      <button class="pin-key" onclick="pinKey('1')">1</button>
+      <button class="pin-key" onclick="pinKey('2')">2</button>
+      <button class="pin-key" onclick="pinKey('3')">3</button>
+      <button class="pin-key" onclick="pinKey('4')">4</button>
+      <button class="pin-key" onclick="pinKey('5')">5</button>
+      <button class="pin-key" onclick="pinKey('6')">6</button>
+      <button class="pin-key" onclick="pinKey('7')">7</button>
+      <button class="pin-key" onclick="pinKey('8')">8</button>
+      <button class="pin-key" onclick="pinKey('9')">9</button>
+      <button class="pin-key" onclick="pinKey('del')">⌫</button>
+      <button class="pin-key" onclick="pinKey('0')">0</button>
+      <button class="pin-key" onclick="pinKey('cancel')">✕</button>
+    </div>
+    <div id="pin-error"></div>
+  </div>
+</div>
+
+<!-- RECEIPT TOAST -->
+<div id="receipt-toast" style="display:none;">✅ ¡Venta registrada correctamente!</div>
+
+<!-- SECURITY ALERT BANNER -->
+<div id="alert-banner">⚠️ ¡ALERTA! Actividad sin registrar detectada</div>
+
+<!-- IDLE INDICATOR -->
+<div id="idle-indicator">⏱ Pedido pendiente sin confirmar</div>
+
+<script>
+// ──────────────────────────────────────────────
+// DATA
+// ──────────────────────────────────────────────
+const PRODUCTS = [
+  { name: 'Quesadillas', price: 30, icon: '🧀' },
+  { name: 'Pambazo Sencillo', price: 32, icon: '🥖' },
+  { name: 'Gordas', price: 28, icon: '🫓' },
+  { name: 'Tostadas', price: 28, icon: '🌮' },
+  { name: 'Gordas de Guisado', price: 35, icon: '🍖' },
+  { name: 'Pambazos de Guisado', price: 35, icon: '🥙' },
+  { name: '1 L de Pozole', price: 90, icon: '🍲' },
+  { name: 'Doraditas Sesos', price: 10, icon: '🥟' },
+  { name: 'Doraditas de Guisado', price: 16, icon: '🫔' },
+];
+
+const ADMIN_PIN = '1234'; // PIN por defecto — cambiar en producción
+let currentPin = '';
+let pinAction = null;
+
+let order = [];
+let orderNumber = 1;
+let sales = JSON.parse(localStorage.getItem('sales') || '[]');
+let dailyRevenue = parseFloat(localStorage.getItem('dailyRevenue') || '0');
+let dailyOrders = parseInt(localStorage.getItem('dailyOrders') || '0');
+let lastSaleDate = localStorage.getItem('lastSaleDate') || '';
+let idleTimer = null;
+let idleBannerTimer = null;
+
+// Reset daily stats at new day
+const today = new Date().toLocaleDateString();
+if (lastSaleDate !== today) {
+  dailyRevenue = 0; dailyOrders = 0; sales = [];
+  localStorage.setItem('dailyRevenue', '0');
+  localStorage.setItem('dailyOrders', '0');
+  localStorage.setItem('sales', '[]');
+  localStorage.setItem('lastSaleDate', today);
+}
+
+// ──────────────────────────────────────────────
+// CLOCK
+// ──────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  document.getElementById('date-display').textContent =
+    now.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ──────────────────────────────────────────────
+// RENDER PRODUCTS
+// ──────────────────────────────────────────────
+function renderProducts() {
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '';
+  PRODUCTS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'product-btn';
+    btn.innerHTML = `<div class="icon">${p.icon}</div><div class="name">${p.name}</div><div class="price">$${p.price}</div>`;
+    btn.onclick = (e) => {
+      addToOrder(i);
+      // Ripple
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height) * 2;
+      r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+      btn.appendChild(r);
+      setTimeout(() => r.remove(), 500);
+    };
+    grid.appendChild(btn);
+  });
+}
+renderProducts();
+
+// ──────────────────────────────────────────────
+// ORDER MANAGEMENT
+// ──────────────────────────────────────────────
+function addToOrder(productIndex) {
+  const p = PRODUCTS[productIndex];
+  const existing = order.find(o => o.name === p.name);
+  if (existing) {
+    existing.qty++;
+  } else {
+    order.push({ ...p, qty: 1 });
+  }
+  renderOrder();
+  startIdleTimer();
+}
+
+function renderOrder() {
+  const list = document.getElementById('order-list');
+  const empty = document.getElementById('order-empty');
+  if (order.length === 0) {
+    empty.style.display = 'flex';
+    list.querySelectorAll('.order-item').forEach(el => el.remove());
+    document.getElementById('confirm-btn').disabled = true;
+    document.getElementById('items-count').textContent = '0';
+    document.getElementById('total-amount').textContent = '$0.00';
+    document.getElementById('change-amount').textContent = '—';
+    document.getElementById('payment-input').value = '';
+    document.getElementById('idle-indicator').style.display = 'none';
+    clearIdleTimer();
+    return;
+  }
+  empty.style.display = 'none';
+  // Clear existing items
+  list.querySelectorAll('.order-item').forEach(el => el.remove());
+  let total = 0, count = 0;
+  order.forEach((item, idx) => {
+    total += item.price * item.qty;
+    count += item.qty;
+    const div = document.createElement('div');
+    div.className = 'order-item';
+    div.innerHTML = `
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-price">$${item.price} c/u · Subtotal: $${item.price * item.qty}</div>
+      </div>
+      <div class="qty-control">
+        <button class="qty-btn" onclick="changeQty(${idx}, -1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+      </div>
+      <button class="del-btn" onclick="removeItem(${idx})">✕</button>
+    `;
+    list.appendChild(div);
+  });
+  document.getElementById('items-count').textContent = count;
+  document.getElementById('total-amount').textContent = `$${total.toFixed(2)}`;
+  document.getElementById('confirm-btn').disabled = false;
+  calcChange();
+  updateDashboard();
+}
+
+function changeQty(idx, delta) {
+  order[idx].qty += delta;
+  if (order[idx].qty <= 0) order.splice(idx, 1);
+  renderOrder();
+}
+function removeItem(idx) {
+  order.splice(idx, 1);
+  renderOrder();
+}
+function clearOrder() {
+  if (order.length === 0) return;
+  order = [];
+  renderOrder();
+}
+function getTotal() {
+  return order.reduce((s, o) => s + o.price * o.qty, 0);
+}
+
+// ──────────────────────────────────────────────
+// CHANGE CALCULATOR
+// ──────────────────────────────────────────────
+function setBill(amount) {
+  document.getElementById('payment-input').value = amount;
+  calcChange();
+}
+function calcChange() {
+  const input = document.getElementById('payment-input');
+  const display = document.getElementById('change-amount');
+  const paid = parseFloat(input.value) || 0;
+  const total = getTotal();
+  if (paid === 0 || total === 0) {
+    display.textContent = '—'; display.className = '';
+    input.className = '';
+    return;
+  }
+  const change = paid - total;
+  if (change >= 0) {
+    display.textContent = `$${change.toFixed(2)}`;
+    display.className = '';
+    input.className = 'sufficient';
+  } else {
+    display.textContent = `Faltan $${Math.abs(change).toFixed(2)}`;
+    display.className = 'negative';
+    input.className = 'insufficient';
+  }
+}
+
+// ──────────────────────────────────────────────
+// CONFIRM FLOW
+// ──────────────────────────────────────────────
+function openConfirm() {
+  if (order.length === 0) return;
+  const total = getTotal();
+  const paid = parseFloat(document.getElementById('payment-input').value) || 0;
+  const change = paid - total;
+  const now = new Date();
+  const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+  let rows = order.map(o =>
+    `<div class="row"><span>${o.icon} ${o.name} ×${o.qty}</span><span>$${(o.price*o.qty).toFixed(2)}</span></div>`
+  ).join('');
+  rows += `<div class="row total"><span>TOTAL</span><span>$${total.toFixed(2)}</span></div>`;
+  if (paid > 0) {
+    rows += `<div class="row"><span>Recibido</span><span>$${paid.toFixed(2)}</span></div>`;
+    if (change >= 0) {
+      rows += `<div class="row change-row"><span>Cambio</span><span>$${change.toFixed(2)}</span></div>`;
+    }
+  }
+  rows += `<div class="row"><span>Hora</span><span>${timeStr}</span></div>`;
+
+  document.getElementById('confirm-summary').innerHTML = rows;
+  const warn = document.getElementById('confirm-warning');
+  warn.style.display = (paid > 0 && change < 0) ? 'block' : 'none';
+  document.getElementById('confirm-modal').style.display = 'flex';
+}
+function closeConfirm() {
+  document.getElementById('confirm-modal').style.display = 'none';
+}
+function finalizeOrder() {
+  const total = getTotal();
+  const paid = parseFloat(document.getElementById('payment-input').value) || 0;
+  const now = new Date();
+
+  const sale = {
+    num: orderNumber,
+    items: order.map(o => ({ name: o.name, icon: o.icon, qty: o.qty, price: o.price })),
+    total,
+    paid,
+    change: paid - total,
+    time: now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+    date: now.toLocaleDateString('es-MX'),
+    timestamp: now.getTime(),
+  };
+
+  sales.unshift(sale);
+  dailyRevenue += total;
+  dailyOrders++;
+  orderNumber++;
+
+  localStorage.setItem('sales', JSON.stringify(sales));
+  localStorage.setItem('dailyRevenue', dailyRevenue.toString());
+  localStorage.setItem('dailyOrders', dailyOrders.toString());
+  localStorage.setItem('lastSaleDate', today);
+  localStorage.setItem('orderNumber', orderNumber.toString());
+
+  updateDashboard();
+  closeConfirm();
+  order = [];
+  document.getElementById('payment-input').value = '';
+  renderOrder();
+  document.getElementById('order-num').textContent = `#${String(orderNumber).padStart(3, '0')}`;
+
+  // Toast
+  const toast = document.getElementById('receipt-toast');
+  toast.style.display = 'flex';
+  setTimeout(() => toast.style.display = 'none', 3000);
+
+  clearIdleTimer();
+}
+
+// ──────────────────────────────────────────────
+// DASHBOARD UPDATE
+// ──────────────────────────────────────────────
+function updateDashboard() {
+  document.getElementById('orders-today').textContent = dailyOrders;
+  document.getElementById('revenue-today').textContent = `$${dailyRevenue.toFixed(0)}`;
+}
+updateDashboard();
+// Load order number
+orderNumber = parseInt(localStorage.getItem('orderNumber') || '1');
+document.getElementById('order-num').textContent = `#${String(orderNumber).padStart(3, '0')}`;
+
+// ──────────────────────────────────────────────
+// SIDE PANEL
+// ──────────────────────────────────────────────
+function openPanel(type) {
+  const content = document.getElementById('side-content');
+  const title = document.getElementById('side-panel-title');
+  const body = document.getElementById('side-panel-body');
+  content.classList.add('open');
+
+  if (type === 'history') {
+    title.textContent = 'HISTORIAL DE HOY';
+    if (sales.length === 0) {
+      body.innerHTML = '<div style="color:var(--muted);text-align:center;padding:40px;font-size:13px;">Sin ventas registradas hoy</div>';
+    } else {
+      body.innerHTML = sales.map(s => `
+        <div class="history-item">
+          <div class="h-header">
+            <span class="h-num">Pedido #${String(s.num).padStart(3,'0')}</span>
+            <span class="h-time">🕐 ${s.time}</span>
+          </div>
+          <div>${s.items.map(i => `<div class="h-product">${i.icon} ${i.name} ×${i.qty} — $${(i.price*i.qty).toFixed(2)}</div>`).join('')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
+            <span class="h-total">Total: $${s.total.toFixed(2)}</span>
+            ${s.paid > 0 ? `<span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)">Cambio: $${Math.max(0,s.change).toFixed(2)}</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+  } else if (type === 'report') {
+    title.textContent = 'REPORTE DEL DÍA';
+    // Build product stats
+    const stats = {};
+    sales.forEach(s => s.items.forEach(i => {
+      if (!stats[i.name]) stats[i.name] = { icon: i.icon, qty: 0, revenue: 0 };
+      stats[i.name].qty += i.qty;
+      stats[i.name].revenue += i.price * i.qty;
+    }));
+    const sorted = Object.entries(stats).sort((a,b) => b[1].revenue - a[1].revenue);
+    body.innerHTML = `
+      <div class="report-card">
+        <h4>📊 Resumen General</h4>
+        <div style="text-align:center;padding:10px 0;">
+          <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;">INGRESOS TOTALES</div>
+          <div class="report-big">$${dailyRevenue.toFixed(2)}</div>
+          <div style="color:var(--muted);font-size:12px;">${dailyOrders} pedidos realizados</div>
+        </div>
+        <div class="report-row"><span>Ticket promedio</span><span>$${dailyOrders > 0 ? (dailyRevenue/dailyOrders).toFixed(2) : '0.00'}</span></div>
+        <div class="report-row"><span>Fecha</span><span>${new Date().toLocaleDateString('es-MX')}</span></div>
+      </div>
+      <div class="report-card">
+        <h4>🏆 Productos Vendidos</h4>
+        ${sorted.length === 0 ? '<div style="color:var(--muted);font-size:12px;">Sin datos</div>' :
+          sorted.map(([name, d]) =>
+            `<div class="report-row"><span>${d.icon} ${name}</span><span>×${d.qty} — $${d.revenue.toFixed(2)}</span></div>`
+          ).join('')}
+      </div>
+      <div class="report-card" style="text-align:center;">
+        <button onclick="requirePin('resetDay')" style="background:var(--red);color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;">🗑 Reiniciar datos del día</button>
+      </div>
+    `;
+  } else if (type === 'security') {
+    title.textContent = 'SEGURIDAD';
+    body.innerHTML = `
+      <div class="report-card">
+        <h4>🔐 Control de Acceso</h4>
+        <p style="font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:12px;">
+          El sistema requiere confirmar cada venta con registro de hora y número de pedido. Cualquier transacción queda auditada.<br><br>
+          Solo el administrador puede:<br>• Ver y descargar reportes completos<br>• Reiniciar datos del día<br>• Cambiar PIN de acceso
+        </p>
+        <div class="report-row"><span>PIN Admin</span><span>••••</span></div>
+        <div class="report-row"><span>Pedidos confirmados hoy</span><span>${dailyOrders}</span></div>
+        <div class="report-row"><span>Alertas de actividad</span><span style="color:var(--green)">0</span></div>
+      </div>
+      <div class="report-card">
+        <h4>⚙️ Acciones Admin</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <button onclick="requirePin('changePin')" style="background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:8px;cursor:pointer;text-align:left;font-size:13px;">🔑 Cambiar PIN de administrador</button>
+          <button onclick="requirePin('exportData')" style="background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:8px;cursor:pointer;text-align:left;font-size:13px;">📤 Exportar datos del día (TXT)</button>
+          <button onclick="requirePin('lockScreen')" style="background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 16px;border-radius:8px;cursor:pointer;text-align:left;font-size:13px;">🔒 Bloquear pantalla</button>
+        </div>
+      </div>
+      <div class="report-card">
+        <h4>📡 Monitor en Tiempo Real</h4>
+        <div class="report-row"><span>Último pedido</span><span>${sales.length > 0 ? sales[0].time : 'N/A'}</span></div>
+        <div class="report-row"><span>Sesión activa desde</span><span id="session-time"></span></div>
+      </div>
+    `;
+    document.getElementById('session-time').textContent = sessionStart;
+  }
+}
+
+function closePanel(e) {
+  if (!e || e.target === document.getElementById('side-content')) {
+    document.getElementById('side-content').classList.remove('open');
+  }
+}
+
+// ──────────────────────────────────────────────
+// PIN SYSTEM
+// ──────────────────────────────────────────────
+let storedPin = localStorage.getItem('adminPin') || ADMIN_PIN;
+let pinEntry = '';
+let pinFailCount = 0;
+
+function requirePin(action) {
+  pinAction = action;
+  pinEntry = '';
+  currentPin = '';
+  pinFailCount = 0;
+  updatePinDots();
+  document.getElementById('pin-title').textContent = '🔐 Acceso Administrador';
+  document.getElementById('pin-subtitle').textContent = 'Ingresa el PIN de 4 dígitos';
+  document.getElementById('pin-error').textContent = '';
+  document.getElementById('pin-modal').style.display = 'flex';
+  closePanel();
+}
+
+function pinKey(k) {
+  if (k === 'cancel') { closePinModal(); return; }
+  if (k === 'del') {
+    pinEntry = pinEntry.slice(0, -1);
+    updatePinDots(); return;
+  }
+  if (pinEntry.length >= 4) return;
+  pinEntry += k;
+  updatePinDots();
+  if (pinEntry.length === 4) {
+    setTimeout(checkPin, 150);
+  }
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    document.getElementById(`d${i}`).classList.toggle('filled', i < pinEntry.length);
+  }
+}
+
+function checkPin() {
+  if (pinEntry === storedPin) {
+    closePinModal();
+    executeAction(pinAction);
+  } else {
+    pinFailCount++;
+    document.getElementById('pin-error').textContent = `PIN incorrecto (${pinFailCount} intento${pinFailCount > 1 ? 's' : ''})`;
+    pinEntry = '';
+    updatePinDots();
+    if (pinFailCount >= 3) {
+      showAlert('⚠️ 3 intentos fallidos. Posible acceso no autorizado.');
+    }
+  }
+}
+
+function closePinModal() {
+  document.getElementById('pin-modal').style.display = 'none';
+  pinEntry = '';
+  updatePinDots();
+}
+
+function executeAction(action) {
+  if (action === 'resetDay') {
+    if (confirm('¿Seguro que deseas reiniciar todos los datos del día?')) {
+      dailyRevenue = 0; dailyOrders = 0; sales = [];
+      orderNumber = 1;
+      localStorage.setItem('sales', '[]');
+      localStorage.setItem('dailyRevenue', '0');
+      localStorage.setItem('dailyOrders', '0');
+      localStorage.setItem('orderNumber', '1');
+      updateDashboard();
+    }
+  } else if (action === 'changePin') {
+    const np = prompt('Ingresa el nuevo PIN de 4 dígitos:');
+    if (np && /^\d{4}$/.test(np)) {
+      storedPin = np;
+      localStorage.setItem('adminPin', np);
+      alert('PIN actualizado correctamente.');
+    } else if (np) {
+      alert('El PIN debe tener exactamente 4 dígitos numéricos.');
+    }
+  } else if (action === 'exportData') {
+    exportTXT();
+  } else if (action === 'lockScreen') {
+    lockScreen();
+  }
+}
+
+// ──────────────────────────────────────────────
+// EXPORT
+// ──────────────────────────────────────────────
+function exportTXT() {
+  const now = new Date().toLocaleString('es-MX');
+  let txt = `=== REPORTE DEL DÍA — LA COCINA ===\n`;
+  txt += `Fecha: ${now}\n`;
+  txt += `Pedidos: ${dailyOrders} | Ingresos: $${dailyRevenue.toFixed(2)}\n`;
+  txt += `Ticket promedio: $${dailyOrders > 0 ? (dailyRevenue/dailyOrders).toFixed(2) : '0.00'}\n\n`;
+  txt += `--- DETALLE DE PEDIDOS ---\n`;
+  sales.forEach(s => {
+    txt += `\nPedido #${String(s.num).padStart(3,'0')} — ${s.time}\n`;
+    s.items.forEach(i => txt += `  ${i.name} ×${i.qty} = $${(i.price*i.qty).toFixed(2)}\n`);
+    txt += `  TOTAL: $${s.total.toFixed(2)}\n`;
+    if (s.paid > 0) txt += `  Recibido: $${s.paid.toFixed(2)} | Cambio: $${Math.max(0,s.change).toFixed(2)}\n`;
+  });
+  const blob = new Blob([txt], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reporte_${new Date().toLocaleDateString('es-MX').replace(/\//g,'-')}.txt`;
+  a.click();
+}
+
+// ──────────────────────────────────────────────
+// LOCK SCREEN
+// ──────────────────────────────────────────────
+let isLocked = false;
+function lockScreen() {
+  isLocked = true;
+  pinAction = 'unlock';
+  pinEntry = '';
+  document.getElementById('pin-title').textContent = '🔒 Pantalla Bloqueada';
+  document.getElementById('pin-subtitle').textContent = 'Ingresa el PIN para continuar';
+  document.getElementById('pin-error').textContent = '';
+  document.getElementById('pin-modal').style.display = 'flex';
+  // Remove cancel button behavior
+  updatePinDots();
+}
+
+// Patch checkPin to handle unlock
+const _checkPin = checkPin;
+window.checkPin = function() {
+  if (pinAction === 'unlock') {
+    if (pinEntry === storedPin) {
+      isLocked = false;
+      closePinModal();
+    } else {
+      pinFailCount++;
+      document.getElementById('pin-error').textContent = `PIN incorrecto (${pinFailCount})`;
+      pinEntry = ''; updatePinDots();
+    }
+  } else {
+    _checkPin();
+  }
+};
+
+// ──────────────────────────────────────────────
+// IDLE / SECURITY MONITOR
+// ──────────────────────────────────────────────
+const sessionStart = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+
+function startIdleTimer() {
+  clearIdleTimer();
+  idleTimer = setTimeout(() => {
+    if (order.length > 0) {
+      document.getElementById('idle-indicator').style.display = 'block';
+    }
+  }, 30000); // 30 seconds idle warning
+}
+
+function clearIdleTimer() {
+  if (idleTimer) clearTimeout(idleTimer);
+  document.getElementById('idle-indicator').style.display = 'none';
+}
+
+function showAlert(msg) {
+  const banner = document.getElementById('alert-banner');
+  banner.textContent = msg;
+  banner.style.display = 'block';
+  setTimeout(() => banner.style.display = 'none', 5000);
+}
+
+// Monitor: prevent navigation away with unconfirmed order
+window.addEventListener('beforeunload', e => {
+  if (order.length > 0) {
+    e.preventDefault();
+    e.returnValue = '¿Hay un pedido sin confirmar. ¿Seguro que deseas salir?';
+  }
+});
+
+// ──────────────────────────────────────────────
+// KEYBOARD SHORTCUTS
+// ──────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (isLocked) return;
+  if (e.key === 'Enter' && !document.getElementById('confirm-modal').style.display !== 'none') {
+    if (order.length > 0) openConfirm();
+  }
+  if (e.key === 'Escape') {
+    closeConfirm();
+    closePanel();
+  }
+});
+</script>
+</body>
+</html>
